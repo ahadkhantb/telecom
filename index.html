@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ConnectBD - বাংলাদেশ টেলিকম</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+  :root {
+    --green: #006A4E;
+    --green-light: #00875F;
+    --green-glow: #00C47A;
+    --red: #F42A41;
+    --red-soft: #FF5B6B;
+    --gold: #F5A623;
+    --gold-light: #FFD166;
+    --bg: #0D1117;
+    --bg2: #161B22;
+    --bg3: #1F2937;
+    --surface: #21262D;
+    --surface2: #2D333B;
+    --text: #F0F6FC;
+    --text2: #8B949E;
+    --text3: #C9D1D9;
+    --border: rgba(255,255,255,0.08);
+    --shadow: 0 8px 32px rgba(0,0,0,0.4);
+    --radius: 20px;
+    --radius-sm: 12px;
+    --bkash: #E2136E;
+    --nagad: #F05829;
+    --rocket: #8B2FC9;
+    --blue: #0070CE;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--green); border-radius: 4px; }
+
+  .phone-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    padding: 0;
+    background: linear-gradient(135deg, #0a0f0a 0%, #0d1a12 50%, #0a0a0f 100%);
+  }
+
+  .app {
+    width: 100%;
+    max-width: 430px;
+    min-height: 100vh;
+    background: var(--bg);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(160deg, #00140e 0%, #001a10 60%, #0a0010 100%);
+    padding: 16px 20px 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(0,196,122,0.15) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-logo {
+    width: 38px; height: 38px;
+    background: linear-gradient(135deg, var(--green), var(--green-glow));
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 4px 16px rgba(0,196,122,0.3);
+  }
+
+  .brand-text h1 {
+    font-size: 18px;
+    font-weight: 700;
+    background: linear-gradient(90deg, #fff, var(--green-glow));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1;
+  }
+
+  .brand-text p {
+    font-size: 10px;
+    color: var(--text2);
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .icon-btn {
+    width: 36px; height: 36px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 16px;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .icon-btn:active { transform: scale(0.92); background: rgba(255,255,255,0.12); }
+
+  .notif-dot {
+    position: absolute;
+    top: 6px; right: 6px;
+    width: 7px; height: 7px;
+    background: var(--red);
+    border-radius: 50%;
+    border: 1.5px solid var(--bg);
+  }
+
+  .logout-btn {
+    width: 36px; height: 36px;
+    background: rgba(244,42,65,0.15);
+    border: 1px solid rgba(244,42,65,0.3);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 16px;
+    transition: all 0.2s;
+  }
+
+  .logout-btn:active { transform: scale(0.92); background: rgba(244,42,65,0.25); }
+
+  /* BALANCE CARD */
+  .balance-card {
+    background: linear-gradient(135deg, rgba(0,106,78,0.3) 0%, rgba(0,196,122,0.1) 50%, rgba(0,106,78,0.2) 100%);
+    border: 1px solid rgba(0,196,122,0.2);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .balance-card::before {
+    content: '৳';
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 80px;
+    font-weight: 800;
+    color: rgba(0,196,122,0.08);
+    line-height: 1;
+  }
+
+  .balance-label {
+    font-size: 11px;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+
+  .balance-amount {
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .balance-amount span {
+    font-size: 18px;
+    color: var(--green-glow);
+    font-weight: 600;
+  }
+
+  /* QUICK ACTIONS */
+  .quick-actions {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .qa-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .qa-item:active { transform: scale(0.9); }
+
+  .qa-icon {
+    width: 54px; height: 54px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    position: relative;
+    transition: all 0.25s;
+    border: 1px solid transparent;
+  }
+
+  .qa-item:active .qa-icon { transform: scale(0.92); box-shadow: none !important; }
+
+  .qa-icon.green { background: linear-gradient(135deg, rgba(0,106,78,0.4), rgba(0,196,122,0.2)); border-color: rgba(0,196,122,0.25); box-shadow: 0 4px 16px rgba(0,196,122,0.15); }
+  .qa-icon.red { background: linear-gradient(135deg, rgba(244,42,65,0.25), rgba(255,91,107,0.12)); border-color: rgba(244,42,65,0.25); box-shadow: 0 4px 16px rgba(244,42,65,0.12); }
+  .qa-icon.gold { background: linear-gradient(135deg, rgba(245,166,35,0.3), rgba(255,209,102,0.15)); border-color: rgba(245,166,35,0.25); box-shadow: 0 4px 16px rgba(245,166,35,0.12); }
+  .qa-icon.purple { background: linear-gradient(135deg, rgba(139,47,201,0.3), rgba(170,100,220,0.15)); border-color: rgba(139,47,201,0.3); box-shadow: 0 4px 16px rgba(139,47,201,0.12); }
+
+  .qa-label { font-size: 10px; font-weight: 600; color: var(--text3); text-align: center; line-height: 1.3; }
+
+  /* SECTION */
+  .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .section-title { font-size: 15px; font-weight: 700; color: var(--text); }
+  .section-link { font-size: 11px; color: var(--green-glow); font-weight: 600; cursor: pointer; padding: 4px 10px; background: rgba(0,196,122,0.1); border-radius: 20px; border: 1px solid rgba(0,196,122,0.2); }
+
+  /* MAIN CONTENT */
+  .main-content { padding: 0 20px 100px; background: var(--bg); }
+
+  /* SCREENS */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* RECHARGE SCREEN */
+  .sim-selector { display: flex; gap: 8px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .sim-selector::-webkit-scrollbar { display: none; }
+
+  .sim-chip {
+    flex-shrink: 0; padding: 8px 16px; border-radius: 30px; border: 1.5px solid var(--border);
+    background: var(--surface); cursor: pointer; display: flex; align-items: center; gap: 7px;
+    transition: all 0.2s; font-size: 12px; font-weight: 600; color: var(--text2);
+  }
+  .sim-chip.active { border-color: var(--green-glow); background: rgba(0,196,122,0.12); color: var(--green-glow); box-shadow: 0 0 16px rgba(0,196,122,0.15); }
+  .sim-chip:active { transform: scale(0.95); }
+  .sim-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  .input-group {
+    background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    padding: 14px 16px; margin-bottom: 14px; display: flex; align-items: center; gap: 12px;
+    transition: border-color 0.2s;
+  }
+  .input-group:focus-within { border-color: var(--green-glow); box-shadow: 0 0 0 3px rgba(0,196,122,0.1); }
+  .input-icon { font-size: 18px; flex-shrink: 0; }
+  .input-group input, .input-group select { background: transparent; border: none; outline: none; color: var(--text); font-family: inherit; font-size: 15px; font-weight: 500; flex: 1; width: 100%; }
+  .input-group select option { background: var(--bg2); }
+
+  .input-label {
+    font-size: 10px; font-weight: 700; color: var(--text2); text-transform: uppercase;
+    letter-spacing: 0.8px; margin-bottom: 6px; margin-left: 2px;
+  }
+
+  .amount-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 20px; }
+  .amount-pill {
+    padding: 12px 8px; border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--surface); text-align: center; cursor: pointer; transition: all 0.2s;
+    font-size: 16px; font-weight: 700; color: var(--text3);
+  }
+  .amount-pill.active { border-color: var(--green-glow); background: rgba(0,196,122,0.12); color: var(--green-glow); }
+  .amount-pill span { display: block; font-size: 9px; font-weight: 500; color: var(--text2); margin-top: 2px; }
+  .amount-pill:active { transform: scale(0.96); }
+
+  .btn-primary {
+    width: 100%; padding: 16px; border-radius: var(--radius-sm); border: none;
+    background: linear-gradient(135deg, var(--green), var(--green-light)); color: #fff;
+    font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+    transition: all 0.2s; box-shadow: 0 6px 24px rgba(0,106,78,0.4); letter-spacing: 0.3px;
+  }
+  .btn-primary:active { transform: scale(0.97); box-shadow: 0 2px 12px rgba(0,106,78,0.3); }
+
+  /* OFFERS SCREEN */
+  .offer-grid { display: grid; gap: 12px; }
+
+  .offer-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; cursor: pointer; transition: all 0.25s; position: relative; overflow: hidden;
+  }
+  .offer-card:active { transform: scale(0.98); }
+
+  .offer-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .offer-icon-wrap {
+    width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center;
+    justify-content: center; font-size: 20px; flex-shrink: 0; background: rgba(0,196,122,0.15);
+  }
+  .offer-info h3 { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+  .offer-info p { font-size: 11px; color: var(--text2); }
+
+  .offer-footer { display: flex; justify-content: space-between; align-items: center; }
+  .offer-price { font-size: 22px; font-weight: 800; color: var(--text); }
+  .offer-price span { font-size: 13px; font-weight: 600; color: var(--green-glow); }
+  .offer-details { display: flex; gap: 8px; }
+  .offer-detail-tag {
+    font-size: 10px; padding: 4px 8px; border-radius: 6px; font-weight: 600;
+    background: var(--surface2); color: var(--text2);
+  }
+  .buy-btn {
+    padding: 8px 18px; border-radius: 20px; border: none;
+    background: linear-gradient(135deg, var(--green), var(--green-light)); color: #fff;
+    font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+    transition: all 0.2s; box-shadow: 0 4px 12px rgba(0,106,78,0.3);
+  }
+  .buy-btn:active { transform: scale(0.94); }
+
+  /* BILL PAY SCREEN */
+  .bill-categories { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+  .bill-cat-item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 14px 10px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    cursor: pointer; transition: all 0.2s; text-align: center;
+  }
+  .bill-cat-item.active { border-color: var(--green-glow); background: rgba(0,196,122,0.08); }
+  .bill-cat-item:active { transform: scale(0.94); }
+  .bill-cat-icon { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .bill-cat-label { font-size: 10px; font-weight: 600; color: var(--text3); line-height: 1.3; }
+
+  .bill-form { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+  .bill-form-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+
+  /* ADD MONEY SCREEN */
+  .payment-gateways { display: grid; gap: 10px; margin-bottom: 20px; }
+  .gateway-card {
+    background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    padding: 16px; display: flex; align-items: center; gap: 14px; cursor: pointer;
+    transition: all 0.2s; position: relative; overflow: hidden;
+  }
+  .gateway-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: 0 3px 3px 0; }
+  .gateway-card.bkash::before { background: var(--bkash); }
+  .gateway-card.nagad::before { background: var(--nagad); }
+  .gateway-card.rocket::before { background: var(--rocket); }
+  .gateway-card.selected { border-color: rgba(0,196,122,0.4); background: rgba(0,196,122,0.06); }
+  .gateway-card:active { transform: scale(0.98); }
+
+  .gateway-logo { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+  .gateway-logo.bkash { background: rgba(226,19,110,0.15); }
+  .gateway-logo.nagad { background: rgba(240,88,41,0.15); }
+  .gateway-logo.rocket { background: rgba(139,47,201,0.15); }
+  .gateway-logo .logo-text { font-size: 11px; font-weight: 900; letter-spacing: -0.5px; line-height: 1.1; text-align: center; }
+  .gateway-logo.bkash .logo-text { color: var(--bkash); }
+  .gateway-logo.nagad .logo-text { color: var(--nagad); }
+  .gateway-logo.rocket .logo-text { color: var(--rocket); }
+  .gateway-info { flex: 1; }
+  .gateway-info h3 { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+  .gateway-info p { font-size: 11px; color: var(--text2); }
+  .gateway-check { width: 22px; height: 22px; border: 2px solid var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; transition: all 0.2s; }
+  .gateway-card.selected .gateway-check { background: var(--green-glow); border-color: var(--green-glow); color: #fff; }
+
+  .quick-amounts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+  .q-amt {
+    padding: 10px 6px; border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--surface); text-align: center; font-size: 13px; font-weight: 700;
+    color: var(--text3); cursor: pointer; transition: all 0.2s;
+  }
+  .q-amt.active { border-color: var(--green-glow); background: rgba(0,196,122,0.12); color: var(--green-glow); }
+  .q-amt:active { transform: scale(0.95); }
+
+  .promo-banner {
+    background: linear-gradient(135deg, #1a1000, #201500); border: 1px solid rgba(245,166,35,0.25);
+    border-radius: var(--radius-sm); padding: 12px 16px; margin-bottom: 16px; display: flex; align-items: center; gap: 12px;
+  }
+  .promo-icon { font-size: 24px; flex-shrink: 0; }
+  .promo-text h4 { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 2px; }
+  .promo-text p { font-size: 10px; color: var(--text2); }
+
+  /* HOME SCREEN */
+  .banner-scroll { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+  .banner-scroll::-webkit-scrollbar { display: none; }
+
+  .banner-item {
+    flex-shrink: 0; width: 280px; height: 130px; border-radius: var(--radius);
+    position: relative; overflow: hidden; cursor: pointer;
+  }
+  .banner-item:nth-child(1) { background: linear-gradient(135deg, #003d2a, #006A4E, #00875F); }
+  .banner-item:nth-child(2) { background: linear-gradient(135deg, #4a0020, #a01040, #c01848); }
+  .banner-item:nth-child(3) { background: linear-gradient(135deg, #1a1000, #3d2800, #6b4800); }
+
+  .banner-content { position: absolute; left: 0; top: 0; right: 0; bottom: 0; padding: 16px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .banner-tag { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; padding: 3px 8px; border-radius: 20px; background: rgba(255,255,255,0.2); color: #fff; display: inline-block; margin-bottom: 6px; width: fit-content; }
+  .banner-content h3 { font-size: 16px; font-weight: 800; color: #fff; line-height: 1.2; margin-bottom: 4px; }
+  .banner-content p { font-size: 11px; color: rgba(255,255,255,0.7); }
+  .banner-emoji { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 50px; opacity: 0.8; }
+
+  .services-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 24px; }
+  .service-item { display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; transition: all 0.2s; }
+  .service-item:active { transform: scale(0.9); }
+  .service-icon { width: 52px; height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 22px; border: 1px solid var(--border); transition: all 0.2s; }
+  .service-label { font-size: 9.5px; font-weight: 600; color: var(--text3); text-align: center; line-height: 1.3; }
+
+  /* PENDING REQUESTS */
+  .pending-requests-section { margin-top: 20px; padding: 16px; background: var(--surface); border-radius: var(--radius); border: 1px solid var(--gold); }
+  .pending-title { color: var(--gold); font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+  .pending-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .pending-item:last-child { border-bottom: none; }
+  .pending-amount { font-weight: 700; color: var(--gold); }
+  .pending-status { font-size: 11px; color: var(--text2); }
+  .pending-type { font-size: 10px; padding: 2px 8px; border-radius: 20px; background: rgba(245,166,35,0.15); color: var(--gold); }
+
+  /* NAV BAR */
+  .nav-bar {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px;
+    background: rgba(13,17,23,0.92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-around;
+    padding: 8px 0 16px; z-index: 100;
+  }
+  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 6px 12px; border-radius: 12px; transition: all 0.2s; position: relative; }
+  .nav-item:active { transform: scale(0.9); }
+  .nav-icon { font-size: 22px; transition: all 0.2s; filter: grayscale(0.6) opacity(0.5); }
+  .nav-label { font-size: 9px; font-weight: 600; color: var(--text2); transition: all 0.2s; }
+  .nav-item.active .nav-icon { filter: none; }
+  .nav-item.active .nav-label { color: var(--green-glow); font-weight: 700; }
+  .nav-item.active::before { content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 30px; height: 3px; background: var(--green-glow); border-radius: 0 0 4px 4px; }
+  .nav-center { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+  .nav-center-btn { width: 50px; height: 50px; background: linear-gradient(135deg, var(--green), var(--green-light)); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 4px 20px rgba(0,106,78,0.5); margin-top: -16px; transition: all 0.2s; border: 2px solid rgba(0,196,122,0.3); }
+  .nav-center:active .nav-center-btn { transform: scale(0.93); }
+  .nav-center .nav-label { font-size: 9px; font-weight: 600; color: var(--green-glow); }
+
+  /* MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); z-index: 200; display: flex; align-items: flex-end; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+  .modal-overlay.show { opacity: 1; pointer-events: all; }
+  .modal { background: var(--bg2); width: 100%; max-width: 430px; border-radius: var(--radius) var(--radius) 0 0; padding: 24px 24px 40px; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); border: 1px solid var(--border); border-bottom: none; }
+  .modal-overlay.show .modal { transform: translateY(0); }
+  .modal-handle { width: 40px; height: 4px; background: var(--surface2); border-radius: 2px; margin: 0 auto 20px; }
+  .modal-icon { text-align: center; font-size: 56px; margin-bottom: 12px; }
+  .modal-title { text-align: center; font-size: 18px; font-weight: 800; color: var(--text); margin-bottom: 6px; }
+  .modal-sub { text-align: center; font-size: 13px; color: var(--text2); margin-bottom: 24px; }
+  .modal-detail { background: var(--surface); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 16px; }
+  .modal-detail-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 13px; border-bottom: 1px solid var(--border); }
+  .modal-detail-row:last-child { border-bottom: none; }
+  .modal-detail-row .key { color: var(--text2); }
+  .modal-detail-row .val { color: var(--text); font-weight: 600; }
+
+  /* TOAST */
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-20px); background: var(--surface); border: 1px solid var(--green-glow); border-radius: 30px; padding: 10px 20px; font-size: 13px; font-weight: 600; color: var(--green-glow); z-index: 300; opacity: 0; pointer-events: none; transition: all 0.3s; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* LOADING SCREEN */
+  .loading-screen { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 400; }
+  .loading-screen.hidden { display: none; }
+  .loading-spinner { width: 50px; height: 50px; border: 3px solid rgba(0,196,122,0.2); border-top-color: var(--green-glow); border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 20px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { color: var(--text2); font-size: 14px; }
+
+  .btn-primary.loading { opacity: 0.8; pointer-events: none; }
+  .spinner { width: 20px; height: 20px; border: 2px solid rgba(255,255,255,0.2); border-top-color: #fff; border-radius: 50%; animation: spin 0.6s linear infinite; display: inline-block; vertical-align: middle; margin-right: 8px; }
+
+  .page-title { font-size: 20px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+  .page-sub { font-size: 12px; color: var(--text2); margin-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<div class="loading-screen" id="loadingScreen">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">লোড হচ্ছে...</div>
+</div>
+
+<div class="phone-wrap">
+<div class="app">
+
+  <div class="header" id="mainHeader">
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-logo">🇧🇩</div>
+        <div class="brand-text">
+          <h1>ConnectBD</h1>
+          <p id="userGreeting">স্বাগতম</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="icon-btn" onclick="showToast('🔔 কোনো নতুন নোটিফিকেশন নেই')">🔔<div class="notif-dot"></div></div>
+        <div class="logout-btn" onclick="handleLogout()">🚪</div>
+      </div>
+    </div>
+
+    <div class="balance-card" id="balanceCard">
+      <div class="balance-label">মেইন ব্যালেন্স</div>
+      <div class="balance-amount"><span>৳</span><span id="mainBalance">০.০০</span></div>
+    </div>
+
+    <div class="quick-actions" id="quickActions">
+      <div class="qa-item" onclick="switchScreen('recharge')"><div class="qa-icon green">📱</div><div class="qa-label">রিচার্জ</div></div>
+      <div class="qa-item" onclick="switchScreen('offers')"><div class="qa-icon gold">🎁</div><div class="qa-label">অফার</div></div>
+      <div class="qa-item" onclick="switchScreen('bill')"><div class="qa-icon red">💳</div><div class="qa-label">বিল পে</div></div>
+      <div class="qa-item" onclick="switchScreen('addmoney')"><div class="qa-icon purple">💰</div><div class="qa-label">এড মানি</div></div>
+    </div>
+    <div style="height:20px"></div>
+  </div>
+
+  <div class="main-content">
+
+    <!-- HOME SCREEN -->
+    <div class="screen active" id="screen-home">
+      <div style="margin: 0 0 20px; margin-top: 16px;">
+        <div class="banner-scroll">
+          <div class="banner-item" onclick="switchScreen('offers')"><div class="banner-emoji">📶</div><div class="banner-content"><div class="banner-tag">🔥 হট ডিল</div><h3>১ GB মাত্র ২৯ টাকায়!</h3><p>Grameenphone • আজই নিন</p></div></div>
+          <div class="banner-item" onclick="switchScreen('addmoney')"><div class="banner-emoji">💸</div><div class="banner-content"><div class="banner-tag">বিকাশ অফার</div><h3>ক্যাশব্যাক ১০%</h3><p>বিকাশে রিচার্জে • সীমিত সময়</p></div></div>
+          <div class="banner-item" onclick="switchScreen('bill')"><div class="banner-emoji">⚡</div><div class="banner-content"><div class="banner-tag">বিল পে</div><h3>বিদ্যুৎ বিল দিন ঘরে বসেই</h3><p>DESCO • DPDC • PDB</p></div></div>
+        </div>
+      </div>
+
+      <div class="section-header"><div class="section-title">🛠️ সব সার্ভিস</div><div class="section-link">আরও দেখুন</div></div>
+      <div class="services-grid">
+        <div class="service-item" onclick="switchScreen('recharge')"><div class="service-icon" style="background:rgba(0,196,122,0.12);border-color:rgba(0,196,122,0.2);">📱</div><div class="service-label">মোবাইল রিচার্জ</div></div>
+        <div class="service-item" onclick="switchScreen('offers')"><div class="service-icon" style="background:rgba(245,166,35,0.12);border-color:rgba(245,166,35,0.2);">🎁</div><div class="service-label">ডেটা অফার</div></div>
+        <div class="service-item" onclick="switchScreen('bill')"><div class="service-icon" style="background:rgba(244,42,65,0.1);border-color:rgba(244,42,65,0.2);">💡</div><div class="service-label">বিদ্যুৎ বিল</div></div>
+        <div class="service-item" onclick="switchScreen('addmoney')"><div class="service-icon" style="background:rgba(226,19,110,0.1);border-color:rgba(226,19,110,0.2);">💳</div><div class="service-label">বিকাশ</div></div>
+        <div class="service-item" onclick="switchScreen('bill')"><div class="service-icon" style="background:rgba(0,120,200,0.12);border-color:rgba(0,120,200,0.2);">🚿</div><div class="service-label">পানির বিল</div></div>
+        <div class="service-item" onclick="switchScreen('bill')"><div class="service-icon" style="background:rgba(100,200,100,0.12);border-color:rgba(100,200,100,0.2);">🌐</div><div class="service-label">ইন্টারনেট বিল</div></div>
+        <div class="service-item" onclick="switchScreen('addmoney')"><div class="service-icon" style="background:rgba(240,88,41,0.12);border-color:rgba(240,88,41,0.2);">🔶</div><div class="service-label">নগদ</div></div>
+        <div class="service-item" onclick="switchScreen('addmoney')"><div class="service-icon" style="background:rgba(139,47,201,0.12);border-color:rgba(139,47,201,0.2);">🚀</div><div class="service-label">রকেট</div></div>
+      </div>
+
+      <!-- ALL PENDING REQUESTS -->
+      <div class="pending-requests-section" id="pendingRequestsSection" style="display:none;">
+        <div class="pending-title">⏳ পেন্ডিং রিকোয়েস্টসমূহ</div>
+        <div id="pendingRequestsList"></div>
+      </div>
+      <div style="height:20px"></div>
+    </div>
+
+    <!-- RECHARGE SCREEN -->
+    <div class="screen" id="screen-recharge">
+      <div style="margin-top:16px;">
+        <div class="page-title">📱 মোবাইল রিচার্জ</div>
+        <div class="page-sub">রিচার্জ রিকোয়েস্ট পাঠান (অ্যাডমিন এপ্রুভাল প্রয়োজন)</div>
+        <div class="sim-selector">
+          <div class="sim-chip active" onclick="selectSim(this, 'GP')"><div class="sim-dot" style="background:#0070CE"></div> Grameenphone</div>
+          <div class="sim-chip" onclick="selectSim(this, 'Robi')"><div class="sim-dot" style="background:#E30613"></div> Robi</div>
+          <div class="sim-chip" onclick="selectSim(this, 'BL')"><div class="sim-dot" style="background:#FF6600"></div> Banglalink</div>
+          <div class="sim-chip" onclick="selectSim(this, 'TL')"><div class="sim-dot" style="background:#0F4C8B"></div> Teletalk</div>
+          <div class="sim-chip" onclick="selectSim(this, 'Airtel')"><div class="sim-dot" style="background:#E40028"></div> Airtel</div>
+        </div>
+        <div class="input-label">মোবাইল নম্বর</div>
+        <div class="input-group"><div class="input-icon">📞</div><input type="tel" placeholder="01X-XXXX-XXXX" maxlength="11" id="phoneNumber" oninput="validatePhone(this)"></div>
+        <div class="input-label">রিচার্জ পরিমাণ (৳)</div>
+        <div class="input-group"><div class="input-icon">৳</div><input type="number" placeholder="সর্বনিম্ন ১০ টাকা" id="rechargeAmount" min="10" max="1000" value="100"></div>
+        <div class="amount-pills">
+          <div class="amount-pill" onclick="selectAmount(this, 20)">৳২০</div>
+          <div class="amount-pill" onclick="selectAmount(this, 50)">৳৫০</div>
+          <div class="amount-pill active" onclick="selectAmount(this, 100)">৳১০০</div>
+          <div class="amount-pill" onclick="selectAmount(this, 200)">৳২০০</div>
+          <div class="amount-pill" onclick="selectAmount(this, 500)">৳৫০০</div>
+          <div class="amount-pill" onclick="selectAmount(this, 1000)">৳১০০০</div>
+        </div>
+        <div class="promo-banner"><div class="promo-icon">ℹ️</div><div class="promo-text"><h4>অ্যাডমিন এপ্রুভাল প্রয়োজন</h4><p>রিকোয়েস্ট পাঠানোর পর অ্যাডমিন এপ্রুভ করলে রিচার্জ হবে</p></div></div>
+        <button class="btn-primary" onclick="processRecharge()">রিচার্জ রিকোয়েস্ট পাঠান 📤</button>
+      </div>
+    </div>
+
+    <!-- OFFERS SCREEN -->
+    <div class="screen" id="screen-offers">
+      <div style="margin-top:16px;">
+        <div class="page-title">🎁 এক্সক্লুসিভ অফার</div>
+        <div class="page-sub">অফার কিনতে রিকোয়েস্ট পাঠান</div>
+        <div class="offer-grid" id="offersContainer"></div>
+        <div style="height:20px"></div>
+      </div>
+    </div>
+
+    <!-- BILL PAY SCREEN -->
+    <div class="screen" id="screen-bill">
+      <div style="margin-top:16px;">
+        <div class="page-title">💳 বিল পে</div>
+        <div class="page-sub">বিল পরিশোধের রিকোয়েস্ট পাঠান</div>
+        <div class="bill-categories">
+          <div class="bill-cat-item active" onclick="selectBillCat(this, 'electricity', '⚡ বিদ্যুৎ বিল')"><div class="bill-cat-icon" style="background:rgba(245,166,35,0.15);">⚡</div><div class="bill-cat-label">বিদ্যুৎ</div></div>
+          <div class="bill-cat-item" onclick="selectBillCat(this, 'gas', '🔥 গ্যাস বিল')"><div class="bill-cat-icon" style="background:rgba(244,42,65,0.12);">🔥</div><div class="bill-cat-label">গ্যাস</div></div>
+          <div class="bill-cat-item" onclick="selectBillCat(this, 'water', '🚿 পানির বিল')"><div class="bill-cat-icon" style="background:rgba(0,120,200,0.12);">🚿</div><div class="bill-cat-label">পানি</div></div>
+          <div class="bill-cat-item" onclick="selectBillCat(this, 'internet', '🌐 ইন্টারনেট')"><div class="bill-cat-icon" style="background:rgba(0,196,122,0.12);">🌐</div><div class="bill-cat-label">ইন্টারনেট</div></div>
+        </div>
+        <div class="bill-form">
+          <div class="bill-form-title" id="billFormTitle">⚡ বিদ্যুৎ বিল পরিশোধ</div>
+          <div class="input-label">সার্ভিস প্রদানকারী</div>
+          <div class="input-group" style="margin-bottom:12px;"><div class="input-icon">🏢</div><select id="billProvider"><option>DESCO (ঢাকা)</option><option>DPDC (ঢাকা)</option><option>PDB (পল্লী বিদ্যুৎ)</option></select></div>
+          <div class="input-label">মিটার/অ্যাকাউন্ট নম্বর</div>
+          <div class="input-group" style="margin-bottom:12px;"><div class="input-icon">🔢</div><input type="text" placeholder="মিটার নম্বর দিন" id="billAccountNum"></div>
+          <div class="input-label">পরিমাণ (৳)</div>
+          <div class="input-group" style="margin-bottom:16px;"><div class="input-icon">৳</div><input type="number" placeholder="বিলের পরিমাণ" id="billAmount"></div>
+          <div class="promo-banner"><div class="promo-icon">ℹ️</div><div class="promo-text"><h4>অ্যাডমিন এপ্রুভাল প্রয়োজন</h4><p>রিকোয়েস্ট পাঠানোর পর অ্যাডমিন এপ্রুভ করলে বিল পে হবে</p></div></div>
+          <button class="btn-primary" onclick="processBill()">বিল পে রিকোয়েস্ট পাঠান 📤</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADD MONEY SCREEN -->
+    <div class="screen" id="screen-addmoney">
+      <div style="margin-top:16px;">
+        <div class="page-title">💰 এড মানি</div>
+        <div class="page-sub">মোবাইল ব্যাংকিং-এ টাকা পাঠান</div>
+        <div class="payment-gateways">
+          <div class="gateway-card bkash selected" onclick="selectGateway(this, 'bkash')"><div class="gateway-logo bkash"><div class="logo-text">bKash</div></div><div class="gateway-info"><h3>বিকাশ</h3><p>সর্বোচ্চ জনপ্রিয়</p></div><div class="gateway-check">✓</div></div>
+          <div class="gateway-card nagad" onclick="selectGateway(this, 'nagad')"><div class="gateway-logo nagad"><div class="logo-text">nagad</div></div><div class="gateway-info"><h3>নগদ</h3><p>সরকারি সার্ভিস</p></div><div class="gateway-check"></div></div>
+          <div class="gateway-card rocket" onclick="selectGateway(this, 'rocket')"><div class="gateway-logo rocket"><div class="logo-text">Rocket</div></div><div class="gateway-info"><h3>রকেট</h3><p>Dutch-Bangla Bank</p></div><div class="gateway-check"></div></div>
+        </div>
+        <div class="input-label">আপনার মোবাইল নম্বর</div>
+        <div class="input-group" style="margin-bottom:12px;"><div class="input-icon">📞</div><input type="tel" placeholder="01X-XXXX-XXXX" id="walletPhone"></div>
+        <div class="input-label">পরিমাণ (৳)</div>
+        <div class="input-group" style="margin-bottom:16px;"><div class="input-icon">৳</div><input type="number" placeholder="পরিমাণ লিখুন" id="addMoneyAmount" value="200"></div>
+        <div class="quick-amounts">
+          <div class="q-amt" onclick="selectQuickAmt(this, 100)">৳১০০</div>
+          <div class="q-amt active" onclick="selectQuickAmt(this, 200)">৳২০০</div>
+          <div class="q-amt" onclick="selectQuickAmt(this, 500)">৳৫০০</div>
+          <div class="q-amt" onclick="selectQuickAmt(this, 1000)">৳১০০০</div>
+        </div>
+        <div class="promo-banner" style="margin-bottom:16px;"><div class="promo-icon">ℹ️</div><div class="promo-text"><h4>অ্যাডমিন এপ্রুভাল প্রয়োজন</h4><p>টাকা পাঠানোর পর অ্যাডমিন এপ্রুভ করলে ব্যালেন্স যোগ হবে</p></div></div>
+        <button class="btn-primary" onclick="processAddMoney()">এড মানি রিকোয়েস্ট পাঠান 💸</button>
+        <div style="height:20px"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="nav-bar">
+    <div class="nav-item active" id="nav-home" onclick="switchScreen('home')"><div class="nav-icon">🏠</div><div class="nav-label">হোম</div></div>
+    <div class="nav-item" id="nav-recharge" onclick="switchScreen('recharge')"><div class="nav-icon">📱</div><div class="nav-label">রিচার্জ</div></div>
+    <div class="nav-center" onclick="switchScreen('offers')"><div class="nav-center-btn">🎁</div><div class="nav-label">অফার</div></div>
+    <div class="nav-item" id="nav-bill" onclick="switchScreen('bill')"><div class="nav-icon">💳</div><div class="nav-label">বিল পে</div></div>
+    <div class="nav-item" id="nav-addmoney" onclick="switchScreen('addmoney')"><div class="nav-icon">💰</div><div class="nav-label">এড মানি</div></div>
+  </nav>
+
+</div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="successModal" onclick="closeModal(event)">
+  <div class="modal" id="modalContent">
+    <div class="modal-handle"></div>
+    <div class="modal-icon" id="modalIcon">✅</div>
+    <div class="modal-title" id="modalTitle">রিকোয়েস্ট পাঠানো হয়েছে!</div>
+    <div class="modal-sub" id="modalSub">অ্যাডমিন এপ্রুভ করলে সম্পন্ন হবে</div>
+    <div class="modal-detail" id="modalDetail"></div>
+    <button class="btn-primary" onclick="closeModal()">বন্ধ করুন ✓</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // Firebase Config
+  const firebaseConfig = {
+    apiKey: "AIzaSyBLqiw21og5zqFFAvLbH1pxOydIXcRCeqs",
+    authDomain: "foridul-14737.firebaseapp.com",
+    databaseURL: "https://foridul-14737-default-rtdb.firebaseio.com",
+    projectId: "foridul-14737",
+    storageBucket: "foridul-14737.appspot.com",
+    messagingSenderId: "552617755702",
+    appId: "1:552617755702:web:3a72a0a229ec97fb564497"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const database = firebase.database();
+
+  let currentUser = null;
+  let userData = null;
+  let currentScreen = 'home';
+  let selectedOperator = 'GP';
+  let selectedGateway = 'bkash';
+  let offers = [];
+
+  // ===== AUTH CHECK =====
+  auth.onAuthStateChanged(async (user) => {
+    const loadingScreen = document.getElementById('loadingScreen');
+    if (user) {
+      currentUser = user;
+      try {
+        const snapshot = await database.ref('users/' + user.uid).get();
+        if (snapshot.exists()) {
+          userData = snapshot.val();
+          if (userData.approved === true) {
+            loadUserData();
+            loadOffers();
+            loadAllPendingRequests();
+            loadingScreen.classList.add('hidden');
+            showToast('✅ স্বাগতম, ' + (userData.name || 'ব্যবহারকারী') + '!');
+          } else {
+            loadingScreen.classList.add('hidden');
+            showToast('⏳ অ্যাকাউন্ট অনুমোদনের অপেক্ষায়');
+            setTimeout(() => { auth.signOut(); window.location.href = 'login.html'; }, 2000);
+          }
+        } else {
+          loadingScreen.classList.add('hidden');
+          showToast('❌ অ্যাকাউন্ট পাওয়া যায়নি');
+          setTimeout(() => { auth.signOut(); window.location.href = 'login.html'; }, 2000);
+        }
+      } catch (e) {
+        loadingScreen.classList.add('hidden');
+        window.location.href = 'login.html';
+      }
+    } else {
+      loadingScreen.classList.add('hidden');
+      window.location.href = 'login.html';
+    }
+  });
+
+  function loadUserData() {
+    if (!userData) return;
+    document.getElementById('userGreeting').textContent = 'স্বাগতম, ' + (userData.name || 'ব্যবহারকারী');
+    document.getElementById('mainBalance').textContent = (userData.balance || 0).toFixed(2);
+    if (userData.phone) {
+      document.getElementById('phoneNumber').value = userData.phone;
+      document.getElementById('walletPhone').value = userData.phone;
+    }
+  }
+
+  async function loadOffers() {
+    try {
+      const snapshot = await database.ref('offers').get();
+      offers = snapshot.exists() ? Object.values(snapshot.val()) : [];
+      renderOffers();
+    } catch (e) { console.error(e); }
+  }
+
+  function renderOffers() {
+    const container = document.getElementById('offersContainer');
+    container.innerHTML = offers.map(o => `
+      <div class="offer-card">
+        <div class="offer-top">
+          <div class="offer-icon-wrap">${o.icon || '📶'}</div>
+          <div class="offer-info"><h3>${o.title}</h3><p>${o.subtitle}</p></div>
+        </div>
+        <div class="offer-footer">
+          <div><div class="offer-price">৳${o.price} <span>টাকা</span></div>
+          <div class="offer-details">${o.details ? o.details.map(d => `<div class="offer-detail-tag">${d}</div>`).join('') : ''}</div></div>
+          <button class="buy-btn" onclick='requestOffer(${JSON.stringify(o)})'>রিকোয়েস্ট</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function requestOffer(offer) {
+    if (!confirm(`"${offer.title}" কিনতে রিকোয়েস্ট পাঠাবেন? মূল্য: ৳${offer.price}`)) return;
+    
+    await database.ref('requests').push({
+      userId: currentUser.uid, userName: userData.name, userPhone: userData.phone,
+      type: 'offer', title: offer.title, amount: offer.price, offerDetails: offer,
+      date: new Date().toISOString(), status: 'pending', approved: false
+    });
+
+    showModal('📤', 'রিকোয়েস্ট পাঠানো হয়েছে!', 'অফার: ' + offer.title, [
+      ['প্যাকেজ', offer.title], ['মূল্য', '৳' + offer.price], ['স্ট্যাটাস', '⏳ পেন্ডিং']
+    ]);
+    loadAllPendingRequests();
+  }
+
+  // ===== RECHARGE =====
+  function selectSim(el, sim) { document.querySelectorAll('.sim-chip').forEach(c => c.classList.remove('active')); el.classList.add('active'); selectedOperator = sim; }
+  function selectAmount(el, amt) { document.querySelectorAll('.amount-pill').forEach(p => p.classList.remove('active')); el.classList.add('active'); document.getElementById('rechargeAmount').value = amt; }
+  function validatePhone(i) { i.value = i.value.replace(/[^0-9]/g, ''); }
+
+  async function processRecharge() {
+    const phone = document.getElementById('phoneNumber').value;
+    const amount = parseFloat(document.getElementById('rechargeAmount').value);
+    if (!phone || phone.length < 11) { showToast('❌ সঠিক মোবাইল নম্বর দিন'); return; }
+    if (!amount || amount < 10) { showToast('❌ সর্বনিম্ন ১০ টাকা'); return; }
+
+    const btn = event.target;
+    btn.innerHTML = '<span class="spinner"></span> রিকোয়েস্ট পাঠানো হচ্ছে...';
+    btn.classList.add('loading');
+
+    await database.ref('requests').push({
+      userId: currentUser.uid, userName: userData.name, userPhone: userData.phone,
+      type: 'recharge', operator: selectedOperator, phone, amount,
+      date: new Date().toISOString(), status: 'pending', approved: false
+    });
+
+    showModal('📤', 'রিচার্জ রিকোয়েস্ট পাঠানো হয়েছে!', 'অ্যাডমিন এপ্রুভ করলে রিচার্জ হবে', [
+      ['নম্বর', phone], ['অপারেটর', selectedOperator], ['পরিমাণ', '৳' + amount], ['স্ট্যাটাস', '⏳ পেন্ডিং']
+    ]);
+    
+    btn.innerHTML = 'রিচার্জ রিকোয়েস্ট পাঠান 📤';
+    btn.classList.remove('loading');
+    loadAllPendingRequests();
+  }
+
+  // ===== BILL PAY =====
+  let billCatTitle = '⚡ বিদ্যুৎ বিল পরিশোধ';
+  function selectBillCat(el, cat, title) {
+    document.querySelectorAll('.bill-cat-item').forEach(b => b.classList.remove('active'));
+    el.classList.add('active'); billCatTitle = title;
+    document.getElementById('billFormTitle').textContent = title;
+  }
+
+  async function processBill() {
+    const accNum = document.getElementById('billAccountNum').value;
+    const amount = parseFloat(document.getElementById('billAmount').value);
+    const provider = document.getElementById('billProvider').value;
+    if (!accNum) { showToast('❌ অ্যাকাউন্ট নম্বর দিন'); return; }
+    if (!amount || amount < 1) { showToast('❌ সঠিক পরিমাণ দিন'); return; }
+
+    const btn = event.target;
+    btn.innerHTML = '<span class="spinner"></span> রিকোয়েস্ট পাঠানো হচ্ছে...';
+    btn.classList.add('loading');
+
+    await database.ref('requests').push({
+      userId: currentUser.uid, userName: userData.name, userPhone: userData.phone,
+      type: 'bill', category: billCatTitle, provider, account: accNum, amount,
+      date: new Date().toISOString(), status: 'pending', approved: false
+    });
+
+    showModal('📤', 'বিল পে রিকোয়েস্ট পাঠানো হয়েছে!', 'অ্যাডমিন এপ্রুভ করলে বিল পরিশোধ হবে', [
+      ['সার্ভিস', provider], ['অ্যাকাউন্ট', accNum], ['পরিমাণ', '৳' + amount], ['স্ট্যাটাস', '⏳ পেন্ডিং']
+    ]);
+    
+    btn.innerHTML = 'বিল পে রিকোয়েস্ট পাঠান 📤';
+    btn.classList.remove('loading');
+    loadAllPendingRequests();
+  }
+
+  // ===== ADD MONEY =====
+  function selectGateway(el, gw) {
+    document.querySelectorAll('.gateway-card').forEach(g => { g.classList.remove('selected'); g.querySelector('.gateway-check').textContent = ''; });
+    el.classList.add('selected'); el.querySelector('.gateway-check').textContent = '✓'; selectedGateway = gw;
+  }
+
+  function selectQuickAmt(el, amt) {
+    document.querySelectorAll('.q-amt').forEach(q => q.classList.remove('active'));
+    el.classList.add('active'); document.getElementById('addMoneyAmount').value = amt;
+  }
+
+  async function processAddMoney() {
+    const phone = document.getElementById('walletPhone').value;
+    const amount = parseFloat(document.getElementById('addMoneyAmount').value);
+    if (!phone || phone.length < 11) { showToast('❌ সঠিক মোবাইল নম্বর দিন'); return; }
+    if (!amount || amount < 10) { showToast('❌ সর্বনিম্ন ১০ টাকা'); return; }
+
+    const btn = event.target;
+    btn.innerHTML = '<span class="spinner"></span> রিকোয়েস্ট পাঠানো হচ্ছে...';
+    btn.classList.add('loading');
+
+    const gatewayNames = { bkash: 'বিকাশ', nagad: 'নগদ', rocket: 'রকেট' };
+    await database.ref('requests').push({
+      userId: currentUser.uid, userName: userData.name, userPhone: userData.phone,
+      type: 'addMoney', gateway: selectedGateway, gatewayName: gatewayNames[selectedGateway], phone, amount,
+      date: new Date().toISOString(), status: 'pending', approved: false
+    });
+
+    showModal('📤', 'এড মানি রিকোয়েস্ট পাঠানো হয়েছে!', 'অ্যাডমিন এপ্রুভ করলে ব্যালেন্স যোগ হবে', [
+      ['গেটওয়ে', gatewayNames[selectedGateway]], ['নম্বর', phone], ['পরিমাণ', '৳' + amount], ['স্ট্যাটাস', '⏳ পেন্ডিং']
+    ]);
+    
+    btn.innerHTML = 'এড মানি রিকোয়েস্ট পাঠান 💸';
+    btn.classList.remove('loading');
+    loadAllPendingRequests();
+  }
+
+  async function loadAllPendingRequests() {
+    if (!currentUser) return;
+    const snapshot = await database.ref('requests').orderByChild('userId').equalTo(currentUser.uid).get();
+    const requests = [];
+    snapshot.forEach(child => { if (child.val().status === 'pending') requests.push({ id: child.key, ...child.val() }); });
+    
+    const section = document.getElementById('pendingRequestsSection');
+    const list = document.getElementById('pendingRequestsList');
+    
+    if (requests.length > 0) {
+      section.style.display = 'block';
+      list.innerHTML = requests.map(r => {
+        let typeLabel = '';
+        if (r.type === 'recharge') typeLabel = `📱 রিচার্জ (${r.operator})`;
+        else if (r.type === 'offer') typeLabel = `🎁 ${r.title}`;
+        else if (r.type === 'bill') typeLabel = `💳 ${r.category}`;
+        else if (r.type === 'addMoney') typeLabel = `💰 এড মানি (${r.gatewayName})`;
+        
+        return `
+          <div class="pending-item">
+            <div>
+              <strong>${typeLabel}</strong><br>
+              <span class="pending-status">${r.phone || r.account || ''} • ${new Date(r.date).toLocaleDateString('bn-BD')}</span>
+            </div>
+            <div class="pending-amount">৳${r.amount}</div>
+          </div>
+        `;
+      }).join('');
+    } else { section.style.display = 'none'; }
+  }
+
+  // ===== SCREEN MANAGEMENT =====
+  function switchScreen(screen) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + screen).classList.add('active');
+    currentScreen = screen;
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('nav-' + screen)?.classList.add('active');
+    document.getElementById('balanceCard').style.display = screen === 'home' ? 'block' : 'none';
+    document.getElementById('quickActions').style.display = screen === 'home' ? 'grid' : 'none';
+    if (screen === 'home') loadAllPendingRequests();
+    window.scrollTo(0, 0);
+  }
+
+  function handleLogout() { if (confirm('লগআউট করতে চান?')) { auth.signOut(); window.location.href = 'login.html'; } }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  function showModal(icon, title, sub, details) {
+    document.getElementById('modalIcon').textContent = icon;
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalSub').textContent = sub;
+    let html = '';
+    details.forEach(([k, v]) => { html += `<div class="modal-detail-row"><span class="key">${k}</span><span class="val">${v}</span></div>`; });
+    document.getElementById('modalDetail').innerHTML = html;
+    document.getElementById('successModal').classList.add('show');
+  }
+
+  function closeModal(e) {
+    if (!e || e.target === document.getElementById('successModal') || e.target.tagName === 'BUTTON') {
+      document.getElementById('successModal').classList.remove('show');
+    }
+  }
+</script>
+</body>
+</html>

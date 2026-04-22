@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ConnectBD – লগইন / রেজিস্টার</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+:root{
+  --g1:#006A4E;--g2:#00875F;--gc:#00C47A;--r1:#F42A41;
+  --bg:#080D0A;--bg2:#0F1710;--bg3:#172115;
+  --sf:#1A2518;--sf2:#22302A;--sf3:#2A3C34;
+  --tx:#F0F8F4;--tx2:#8BA898;--tx3:#C2D6CC;
+  --bdr:rgba(0,196,122,0.1);--bdr2:rgba(0,196,122,0.2);
+  --gold:#F5A623;--err:#FF4D6D;
+  --rr:22px;--rsm:14px;
+  --shadow:0 8px 40px rgba(0,0,0,0.5);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);overflow:hidden}
+body{font-family:'Hind Siliguri','Noto Sans Bengali',sans-serif;color:var(--tx)}
+
+.wrap{
+  width:100%;max-width:430px;height:100vh;
+  margin:0 auto;position:relative;overflow:hidden;
+  background:var(--bg);
+  display:flex;flex-direction:column;
+}
+
+.page{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;
+  padding:0;overflow-y:auto;overflow-x:hidden;
+  transition:transform .4s cubic-bezier(.77,0,.18,1),opacity .35s;
+  will-change:transform;
+}
+.page.hidden-left {transform:translateX(-100%);opacity:0;pointer-events:none}
+.page.hidden-right{transform:translateX(100%);opacity:0;pointer-events:none}
+.page.active      {transform:translateX(0);opacity:1}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:var(--g1);border-radius:3px}
+
+.bg-glow{
+  position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 300px 200px at 80% -10%,rgba(0,196,122,.13) 0%,transparent 70%),
+    radial-gradient(ellipse 200px 150px at -5% 70%, rgba(0,106,78,.1) 0%,transparent 70%);
+}
+
+.status-bar{
+  position:relative;z-index:10;
+  background:transparent;
+  padding:10px 20px 4px;
+  display:flex;justify-content:flex-end;
+  align-items:center;
+  font-size:11px;color:var(--tx2);font-weight:600;flex-shrink:0;
+  height: 20px;
+  opacity: 0;
+}
+.sig, .bat, .sicons { display: none; }
+
+.content{
+  position:relative;z-index:2;
+  flex:1;display:flex;flex-direction:column;
+  padding:0 24px 32px;
+}
+
+.brand-center{
+  text-align:center;padding:28px 0 22px;
+}
+.brand-logo-big{
+  width:72px;height:72px;border-radius:24px;
+  background:linear-gradient(135deg,var(--g1),var(--gc));
+  display:flex;align-items:center;justify-content:center;
+  font-size:36px;margin:0 auto 14px;
+  box-shadow:0 8px 32px rgba(0,196,122,.3);
+  animation:logoFloat 3s ease-in-out infinite;
+}
+@keyframes logoFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.brand-center h1{
+  font-size:26px;font-weight:800;
+  background:linear-gradient(90deg,#fff,var(--gc));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  margin-bottom:4px;
+}
+.brand-center p{font-size:12px;color:var(--tx2);font-weight:500}
+
+.auth-tabs{
+  display:flex;gap:0;margin-bottom:28px;
+  background:var(--sf);border-radius:16px;padding:5px;
+  border:1px solid var(--bdr);
+}
+.auth-tab{
+  flex:1;padding:11px;border-radius:12px;
+  text-align:center;font-size:14px;font-weight:700;
+  color:var(--tx2);cursor:pointer;
+  transition:all .25s;
+}
+.auth-tab.active{
+  background:linear-gradient(135deg,var(--g1),var(--g2));
+  color:#fff;box-shadow:0 4px 16px rgba(0,106,78,.35);
+}
+
+.input-wrap{margin-bottom:14px}
+.input-label{
+  font-size:10.5px;font-weight:700;color:var(--tx2);
+  text-transform:uppercase;letter-spacing:.8px;
+  margin-bottom:6px;margin-left:2px;
+}
+.input-field{
+  display:flex;align-items:center;gap:12px;
+  background:var(--sf);border:1.5px solid var(--bdr);
+  border-radius:var(--rsm);padding:14px 16px;
+  transition:border-color .2s,box-shadow .2s;
+}
+.input-field:focus-within{
+  border-color:var(--gc);
+  box-shadow:0 0 0 3px rgba(0,196,122,.1);
+}
+.input-field.error-field{border-color:var(--err)}
+.input-field .icon{font-size:18px;flex-shrink:0}
+.input-field input{
+  flex:1;background:transparent;border:none;outline:none;
+  color:var(--tx);font-family:inherit;font-size:15px;font-weight:500;
+  width:100%;
+}
+.input-field input::placeholder{color:var(--tx2)}
+.eye-btn{
+  font-size:18px;cursor:pointer;padding:2px;
+  opacity:.6;transition:opacity .2s;
+}
+.eye-btn:hover{opacity:1}
+.input-error{font-size:11px;color:var(--err);margin-top:5px;margin-left:2px;display:none}
+
+.btn-main{
+  width:100%;padding:16px;border-radius:var(--rsm);
+  border:none;
+  background:linear-gradient(135deg,var(--g1) 0%,var(--g2) 100%);
+  color:#fff;font-family:inherit;font-size:15px;font-weight:800;
+  cursor:pointer;transition:all .2s;
+  box-shadow:0 6px 28px rgba(0,106,78,.45);
+  letter-spacing:.3px;position:relative;overflow:hidden;
+  margin-top:4px;
+}
+.btn-main::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,.1),transparent);
+  opacity:0;transition:opacity .2s;
+}
+.btn-main:hover::before{opacity:1}
+.btn-main:active{transform:scale(.97);box-shadow:0 2px 12px rgba(0,106,78,.3)}
+.btn-main:disabled{opacity:.5;pointer-events:none}
+
+.btn-outline{
+  width:100%;padding:14px;border-radius:var(--rsm);
+  border:1.5px solid var(--bdr2);background:transparent;
+  color:var(--gc);font-family:inherit;font-size:14px;font-weight:700;
+  cursor:pointer;transition:all .2s;margin-top:10px;
+}
+.btn-outline:active{background:rgba(0,196,122,.08);transform:scale(.97)}
+
+.spinner{
+  width:20px;height:20px;border:2px solid rgba(255,255,255,.25);
+  border-top-color:#fff;border-radius:50%;
+  animation:spin .6s linear infinite;
+  display:inline-block;vertical-align:middle;margin-right:8px;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn-main.loading{pointer-events:none;opacity:.85}
+
+.step-header{
+  padding:16px 0 20px;flex-shrink:0;
+}
+.step-back{
+  display:flex;align-items:center;gap:8px;
+  font-size:13px;font-weight:600;color:var(--tx2);
+  cursor:pointer;margin-bottom:16px;width:fit-content;
+  transition:color .2s;
+}
+.step-back:hover{color:var(--gc)}
+.step-back span{font-size:20px}
+
+.step-dots{
+  display:flex;gap:6px;margin-bottom:16px;
+}
+.step-dot{
+  height:5px;border-radius:3px;
+  background:var(--sf3);transition:all .35s;
+}
+.step-dot.done{background:var(--gc)}
+.step-dot.active{background:var(--gc);flex:2;box-shadow:0 0 10px rgba(0,196,122,.4)}
+.step-dot.pending{flex:1}
+
+.step-label{
+  font-size:11px;font-weight:700;color:var(--tx2);
+  text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;
+}
+.step-title{font-size:22px;font-weight:800;color:var(--tx);line-height:1.2;margin-bottom:4px}
+.step-sub{font-size:13px;color:var(--tx2);line-height:1.5}
+
+.cam-area{
+  background:var(--sf);
+  border:2px dashed var(--bdr2);
+  border-radius:20px;
+  overflow:hidden;
+  margin:20px 0;
+  position:relative;
+  cursor:pointer;
+  transition:border-color .2s,background .2s;
+  min-height:190px;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:12px;
+}
+.cam-area:active{background:var(--sf2);border-color:var(--gc)}
+.cam-area.captured{border-style:solid;border-color:var(--gc)}
+.cam-area input[type=file]{
+  position:absolute;inset:0;opacity:0;cursor:pointer;z-index:5;width:100%;height:100%;
+}
+.cam-icon{font-size:48px;opacity:.5}
+.cam-title{font-size:15px;font-weight:700;color:var(--tx3)}
+.cam-sub{font-size:12px;color:var(--tx2);text-align:center;padding:0 16px}
+.cam-preview{
+  width:100%;height:220px;object-fit:cover;
+  border-radius:18px;display:none;
+}
+.cam-preview.show{display:block}
+.cam-check{
+  position:absolute;top:10px;right:10px;
+  width:32px;height:32px;background:var(--gc);
+  border-radius:50%;display:none;align-items:center;justify-content:center;
+  font-size:16px;color:#fff;font-weight:700;
+  box-shadow:0 4px 12px rgba(0,196,122,.4);
+  z-index:6;
+}
+.cam-check.show{display:flex}
+.cam-overlay{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;z-index:3;pointer-events:none;
+}
+.cam-overlay.hidden{display:none}
+
+.nid-frame{
+  width:90%;max-width:300px;
+  aspect-ratio:1.585;
+  border:2.5px solid rgba(0,196,122,.35);
+  border-radius:12px;
+  position:relative;
+}
+.nid-frame::before,.nid-frame::after,
+.nid-frame .c1,.nid-frame .c2{
+  content:'';position:absolute;
+  width:18px;height:18px;
+}
+.nid-frame::before{top:-2px;left:-2px;border-top:3px solid var(--gc);border-left:3px solid var(--gc);border-radius:12px 0 0 0}
+.nid-frame::after{top:-2px;right:-2px;border-top:3px solid var(--gc);border-right:3px solid var(--gc);border-radius:0 12px 0 0}
+.nid-frame .c1{bottom:-2px;left:-2px;border-bottom:3px solid var(--gc);border-left:3px solid var(--gc);border-radius:0 0 0 12px}
+.nid-frame .c2{bottom:-2px;right:-2px;border-bottom:3px solid var(--gc);border-right:3px solid var(--gc);border-radius:0 0 12px 0}
+
+.selfie-frame{
+  width:160px;height:160px;
+  border-radius:50%;
+  border:3px solid rgba(0,196,122,.35);
+  position:relative;
+  display:flex;align-items:center;justify-content:center;
+}
+.selfie-ring{
+  position:absolute;inset:-8px;
+  border-radius:50%;
+  border:2px dashed rgba(0,196,122,.2);
+  animation:ringRotate 8s linear infinite;
+}
+@keyframes ringRotate{to{transform:rotate(360deg)}}
+
+.tip-row{
+  display:flex;gap:10px;margin-bottom:20px;
+}
+.tip{
+  flex:1;background:var(--sf);border:1px solid var(--bdr);
+  border-radius:12px;padding:10px;
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  text-align:center;
+}
+.tip .tip-icon{font-size:22px}
+.tip .tip-txt{font-size:10px;color:var(--tx2);font-weight:500;line-height:1.4}
+
+.waiting-message{
+  text-align:center;padding:40px 20px;
+  background:var(--sf);border-radius:24px;
+  border:1px solid var(--gold);
+}
+.waiting-message h3{color:var(--gold);margin-bottom:12px}
+.waiting-message p{color:var(--tx2);font-size:14px}
+
+.success-page{
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  text-align:center;padding:20px 24px 40px;
+  min-height:100%;
+}
+.success-anim{
+  width:110px;height:110px;border-radius:50%;
+  background:linear-gradient(135deg,var(--g1),var(--gc));
+  display:flex;align-items:center;justify-content:center;
+  font-size:52px;margin-bottom:24px;
+  box-shadow:0 12px 48px rgba(0,196,122,.35);
+  animation:successPop .5s cubic-bezier(.34,1.56,.64,1) both .2s;
+}
+@keyframes successPop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+.success-page h2{font-size:26px;font-weight:800;margin-bottom:8px}
+.success-page p{font-size:14px;color:var(--tx2);line-height:1.6;margin-bottom:32px}
+
+.toast{
+  position:fixed;bottom:80px;left:50%;
+  transform:translateX(-50%) translateY(20px);
+  background:var(--sf2);border:1px solid var(--gc);
+  border-radius:30px;padding:10px 22px;
+  font-size:13px;font-weight:600;color:var(--gc);
+  z-index:500;opacity:0;pointer-events:none;
+  transition:all .3s;white-space:nowrap;max-width:90%;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.strength-bar{
+  height:4px;border-radius:2px;
+  background:var(--sf3);margin-top:8px;overflow:hidden;
+}
+.strength-fill{
+  height:100%;border-radius:2px;
+  transition:width .35s,background .35s;width:0%;
+}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.anim{animation:fadeUp .4s ease forwards;opacity:0}
+.anim:nth-child(1){animation-delay:.05s}
+.anim:nth-child(2){animation-delay:.1s}
+.anim:nth-child(3){animation-delay:.15s}
+.anim:nth-child(4){animation-delay:.2s}
+.anim:nth-child(5){animation-delay:.25s}
+.anim:nth-child(6){animation-delay:.3s}
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+
+<div class="wrap" id="mainWrap">
+
+  <div class="status-bar"></div>
+
+  <!-- PAGE 1 — LOGIN -->
+  <div class="page active" id="page-login">
+    <div class="content">
+      <div class="brand-center anim">
+        <div class="brand-logo-big">🇧🇩</div>
+        <h1>ConnectBD</h1>
+        <p>বাংলাদেশের নিজস্ব টেলিকম সার্ভিস</p>
+      </div>
+
+      <div class="auth-tabs anim">
+        <div class="auth-tab active" id="tab-login" onclick="showTab('login')">লগইন</div>
+        <div class="auth-tab" id="tab-register" onclick="showTab('register')">নতুন অ্যাকাউন্ট</div>
+      </div>
+
+      <div id="login-form">
+        <div class="input-wrap anim">
+          <div class="input-label">ইমেইল</div>
+          <div class="input-field">
+            <span class="icon">📧</span>
+            <input type="email" id="login-email" placeholder="example@email.com" value="">
+          </div>
+        </div>
+        <div class="input-wrap anim">
+          <div class="input-label">পাসওয়ার্ড</div>
+          <div class="input-field">
+            <span class="icon">🔒</span>
+            <input type="password" id="login-pass" placeholder="পাসওয়ার্ড লিখুন" value="">
+            <span class="eye-btn" onclick="togglePass('login-pass',this)">👁️</span>
+          </div>
+        </div>
+        <button class="btn-main anim" id="loginBtn" onclick="doLogin()">লগইন করুন →</button>
+      </div>
+
+      <div id="register-form" style="display:none">
+        <div class="input-wrap anim">
+          <div class="input-label">পূর্ণ নাম</div>
+          <div class="input-field"><span class="icon">👤</span><input type="text" id="reg-name" placeholder="আপনার পূর্ণ নাম লিখুন" value=""></div>
+        </div>
+        <div class="input-wrap anim">
+          <div class="input-label">মোবাইল নম্বর</div>
+          <div class="input-field"><span class="icon">📞</span><input type="tel" id="reg-phone" placeholder="01X-XXXX-XXXX" maxlength="11" oninput="this.value=this.value.replace(/\D/g,'')" value=""></div>
+        </div>
+        <div class="input-wrap anim">
+          <div class="input-label">ইমেইল</div>
+          <div class="input-field"><span class="icon">📧</span><input type="email" id="reg-email" placeholder="example@email.com" value=""></div>
+        </div>
+        <div class="input-wrap anim">
+          <div class="input-label">পাসওয়ার্ড</div>
+          <div class="input-field">
+            <span class="icon">🔒</span>
+            <input type="password" id="reg-pass" placeholder="শক্তিশালী পাসওয়ার্ড দিন (ন্যূনতম ৬ অক্ষর)" oninput="checkStrength(this.value)" value="">
+            <span class="eye-btn" onclick="togglePass('reg-pass',this)">👁️</span>
+          </div>
+          <div class="strength-bar"><div class="strength-fill" id="str-fill"></div></div>
+          <div style="font-size:10px;color:var(--tx2);margin-top:4px" id="str-label"></div>
+        </div>
+        <button class="btn-main anim" onclick="startRegister()">পরবর্তী ধাপ →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 2 — NID FRONT -->
+  <div class="page hidden-right" id="page-nid-front">
+    <div class="content">
+      <div class="step-header">
+        <div class="step-back" onclick="goBack('page-login')"><span>←</span> পেছনে যান</div>
+        <div class="step-dots">
+          <div class="step-dot active"></div>
+          <div class="step-dot pending"></div>
+          <div class="step-dot pending"></div>
+        </div>
+        <div class="step-label">ধাপ ১ / ৩</div>
+        <div class="step-title">NID কার্ড — সামনে</div>
+        <div class="step-sub">জাতীয় পরিচয়পত্রের সামনের দিকের ছবি তুলুন</div>
+      </div>
+
+      <div class="tip-row">
+        <div class="tip"><div class="tip-icon">💡</div><div class="tip-txt">ভালো আলোয় রাখুন</div></div>
+        <div class="tip"><div class="tip-icon">📐</div><div class="tip-txt">সমান রাখুন</div></div>
+        <div class="tip"><div class="tip-icon">🔍</div><div class="tip-txt">স্পষ্টভাবে দেখাক</div></div>
+      </div>
+
+      <div class="cam-area" id="cam-nid-front" onclick="triggerCapture('nid-front')">
+        <input type="file" id="file-nid-front" accept="image/*" capture="environment">
+        <img class="cam-preview" id="prev-nid-front">
+        <div class="cam-check" id="check-nid-front">✓</div>
+        <div class="cam-overlay" id="overlay-nid-front">
+          <div class="nid-frame"><span class="c1"></span><span class="c2"></span></div>
+          <div class="cam-icon">📸</div>
+          <div class="cam-title">এখানে চাপুন</div>
+          <div class="cam-sub">NID কার্ডের সামনের দিক ফ্রেমে রাখুন</div>
+        </div>
+      </div>
+
+      <button class="btn-main" id="nid-front-btn" onclick="goToNidBack()" disabled>পরবর্তী ধাপ →</button>
+      <button class="btn-outline" onclick="triggerCapture('nid-front')">🔄 আবার তুলুন</button>
+    </div>
+  </div>
+
+  <!-- PAGE 3 — NID BACK -->
+  <div class="page hidden-right" id="page-nid-back">
+    <div class="content">
+      <div class="step-header">
+        <div class="step-back" onclick="goBack('page-nid-front')"><span>←</span> পেছনে যান</div>
+        <div class="step-dots">
+          <div class="step-dot done"></div>
+          <div class="step-dot active"></div>
+          <div class="step-dot pending"></div>
+        </div>
+        <div class="step-label">ধাপ ২ / ৩</div>
+        <div class="step-title">NID কার্ড — পেছনে</div>
+        <div class="step-sub">জাতীয় পরিচয়পত্রের পেছনের দিকের ছবি তুলুন</div>
+      </div>
+
+      <div class="tip-row">
+        <div class="tip"><div class="tip-icon">🔄</div><div class="tip-txt">কার্ড উল্টান</div></div>
+        <div class="tip"><div class="tip-icon">🚫</div><div class="tip-txt">ঢাকা থাকলে হবে না</div></div>
+        <div class="tip"><div class="tip-icon">✅</div><div class="tip-txt">বারকোড দেখা যাক</div></div>
+      </div>
+
+      <div class="cam-area" id="cam-nid-back" onclick="triggerCapture('nid-back')">
+        <input type="file" id="file-nid-back" accept="image/*" capture="environment">
+        <img class="cam-preview" id="prev-nid-back">
+        <div class="cam-check" id="check-nid-back">✓</div>
+        <div class="cam-overlay" id="overlay-nid-back">
+          <div class="nid-frame"><span class="c1"></span><span class="c2"></span></div>
+          <div class="cam-icon">📸</div>
+          <div class="cam-title">এখানে চাপুন</div>
+          <div class="cam-sub">NID কার্ডের পেছনের দিক ফ্রেমে রাখুন</div>
+        </div>
+      </div>
+
+      <button class="btn-main" id="nid-back-btn" onclick="goToSelfie()" disabled>পরবর্তী ধাপ →</button>
+      <button class="btn-outline" onclick="triggerCapture('nid-back')">🔄 আবার তুলুন</button>
+    </div>
+  </div>
+
+  <!-- PAGE 4 — SELFIE -->
+  <div class="page hidden-right" id="page-selfie">
+    <div class="content">
+      <div class="step-header">
+        <div class="step-back" onclick="goBack('page-nid-back')"><span>←</span> পেছনে যান</div>
+        <div class="step-dots">
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot active"></div>
+        </div>
+        <div class="step-label">ধাপ ৩ / ৩</div>
+        <div class="step-title">সেলফি তুলুন</div>
+        <div class="step-sub">আপনার মুখের ছবি তুলুন</div>
+      </div>
+
+      <div class="tip-row">
+        <div class="tip"><div class="tip-icon">😊</div><div class="tip-txt">সরাসরি তাকান</div></div>
+        <div class="tip"><div class="tip-icon">🌤️</div><div class="tip-txt">আলো মুখে রাখুন</div></div>
+        <div class="tip"><div class="tip-icon">🚫</div><div class="tip-txt">চশমা খুলুন</div></div>
+      </div>
+
+      <div class="cam-area" id="cam-selfie" style="min-height:240px" onclick="triggerCapture('selfie')">
+        <input type="file" id="file-selfie" accept="image/*" capture="user">
+        <img class="cam-preview" id="prev-selfie" style="height:240px;border-radius:50%;object-fit:cover;width:220px;align-self:center">
+        <div class="cam-check" id="check-selfie">✓</div>
+        <div class="cam-overlay" id="overlay-selfie">
+          <div class="selfie-frame">
+            <div class="selfie-ring"></div>
+            <div style="font-size:56px">🤳</div>
+          </div>
+          <div class="cam-title" style="margin-top:8px">সামনের ক্যামেরায় সেলফি</div>
+          <div class="cam-sub">মুখ ফ্রেমের মধ্যে রাখুন</div>
+        </div>
+      </div>
+
+      <button class="btn-main" id="selfie-btn" onclick="createAccount()" disabled>✅ অ্যাকাউন্ট তৈরি করুন</button>
+      <button class="btn-outline" onclick="triggerCapture('selfie')">🔄 আবার তুলুন</button>
+    </div>
+  </div>
+
+  <!-- PAGE 5 — WAITING APPROVAL -->
+  <div class="page hidden-right" id="page-waiting">
+    <div class="content" style="justify-content:center">
+      <div class="waiting-message">
+        <div style="font-size:64px;margin-bottom:16px">⏳</div>
+        <h3>অনুমোদনের অপেক্ষায়</h3>
+        <p>আপনার অ্যাকাউন্ট তৈরি হয়েছে। অ্যাডমিন অনুমোদন দিলেই আপনি লগইন করতে পারবেন।</p>
+        <p style="margin-top:20px;font-size:12px">ধন্যবাদ ConnectBD-এর সাথে যুক্ত হওয়ার জন্য।</p>
+        <button class="btn-outline" style="margin-top:32px" onclick="goBack('page-login')">লগইন পৃষ্ঠায় ফিরুন</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 6 — SUCCESS -->
+  <div class="page hidden-right" id="page-success">
+    <div class="content" style="padding-top:0">
+      <div class="success-page">
+        <div class="success-anim">🎉</div>
+        <h2>লগইন সফল!</h2>
+        <p>ConnectBD অ্যাপে আপনাকে নিয়ে যাওয়া হচ্ছে...</p>
+        <div class="spinner" style="margin:20px auto"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ==========================================
+// আপনার Firebase কনফিগ এখানে বসান
+// Firebase Console → Project Settings → General → Your apps
+// ==========================================
+const firebaseConfig = {
+ apiKey: "AIzaSyBLqiw21og5zqFFAvLbH1pxOydIXcRCeqs",
+  authDomain: "foridul-14737.firebaseapp.com",
+  databaseURL: "https://foridul-14737-default-rtdb.firebaseio.com",
+  projectId: "foridul-14737",
+  storageBucket: "foridul-14737.appspot.com",
+  messagingSenderId: "552617755702",
+  appId: "1:552617755702:web:3a72a0a229ec97fb564497"
+};
+
+// Initialize Firebase
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const database = firebase.database();
+
+// State
+const state = {
+  mode: 'login',
+  name: '', phone: '', email: '', pass: '',
+  captured: { 'nid-front': null, 'nid-back': null, 'selfie': null }
+};
+
+// Test connection
+console.log('Firebase initialized. Auth:', auth);
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function slideTo(fromId, toId, dir = 'forward') {
+  const from = document.getElementById(fromId);
+  const to   = document.getElementById(toId);
+  from.classList.remove('active');
+  from.classList.add(dir === 'forward' ? 'hidden-left' : 'hidden-right');
+  to.classList.remove(dir === 'forward' ? 'hidden-right' : 'hidden-left');
+  to.classList.add('active');
+  to.scrollTop = 0;
+}
+
+function goBack(targetId) {
+  const pages = ['page-login','page-nid-front','page-nid-back','page-selfie','page-waiting','page-success'];
+  const current = pages.find(p => document.getElementById(p).classList.contains('active'));
+  slideTo(current, targetId, 'back');
+}
+
+function togglePass(id, btn) {
+  const inp = document.getElementById(id);
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  btn.textContent = inp.type === 'password' ? '👁️' : '🙈';
+}
+
+function showTab(mode) {
+  state.mode = mode;
+  document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+  document.getElementById('tab-register').classList.toggle('active', mode === 'register');
+  document.getElementById('login-form').style.display = mode === 'login' ? 'block' : 'none';
+  document.getElementById('register-form').style.display = mode === 'register' ? 'block' : 'none';
+}
+
+function checkStrength(val) {
+  let score = 0;
+  if (val.length >= 6) score++;
+  if (val.length >= 8) score++;
+  if (/[A-Z]/.test(val)) score++;
+  if (/[0-9]/.test(val)) score++;
+  if (/[^A-Za-z0-9]/.test(val)) score++;
+  
+  score = Math.min(score, 4);
+  
+  const fill  = document.getElementById('str-fill');
+  const label = document.getElementById('str-label');
+  const data = [
+    ['0%','',''],
+    ['30%','#e55','দুর্বল'],
+    ['60%','var(--gold)','মাঝারি'],
+    ['80%','#8bc','ভালো'],
+    ['100%','var(--gc)','শক্তিশালী ✅'],
+  ];
+  if (fill) {
+    fill.style.width = data[score][0];
+    fill.style.background = data[score][1];
+  }
+  if (label) {
+    label.textContent = data[score][2];
+  }
+}
+
+// LOGIN - সরাসরি Firebase Auth ব্যবহার করে
+async function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  
+  if (!email || !pass) { 
+    showToast('❌ ইমেইল ও পাসওয়ার্ড দিন'); 
+    return; 
+  }
+
+  const btn = document.getElementById('loginBtn');
+  btn.innerHTML = '<span class="spinner"></span>লগইন হচ্ছে...';
+  btn.classList.add('loading');
+
+  try {
+    console.log('Attempting login with:', email);
+    
+    // Firebase Auth দিয়ে লগইন
+    const userCredential = await auth.signInWithEmailAndPassword(email, pass);
+    const user = userCredential.user;
+    
+    console.log('Login successful:', user.uid);
+    
+    // চেক করুন ইউজার এপ্রুভড কিনা
+    const userRef = database.ref('users/' + user.uid);
+    const snapshot = await userRef.get();
+    
+    if (snapshot.exists()) {
+      const userData = snapshot.val();
+      if (userData.approved === true) {
+        state.name = userData.name || 'ব্যবহারকারী';
+        state.phone = userData.phone || '';
+        state.email = user.email;
+        
+        btn.innerHTML = 'লগইন করুন →';
+        btn.classList.remove('loading');
+        slideTo('page-login','page-success');
+        setTimeout(() => { window.location.href = 'index.html'; }, 2000);
+      } else {
+        btn.innerHTML = 'লগইন করুন →';
+        btn.classList.remove('loading');
+        showToast('⏳ আপনার অ্যাকাউন্ট এখনও অনুমোদিত হয়নি। অ্যাডমিন এপ্রুভ করুন।');
+        await auth.signOut();
+      }
+    } else {
+      btn.innerHTML = 'লগইন করুন →';
+      btn.classList.remove('loading');
+      showToast('❌ অ্যাকাউন্ট ডাটা পাওয়া যায়নি');
+      await auth.signOut();
+    }
+  } catch (error) {
+    btn.innerHTML = 'লগইন করুন →';
+    btn.classList.remove('loading');
+    console.error('Login error:', error.code, error.message);
+    
+    let errorMsg = 'লগইন ব্যর্থ';
+    if (error.code === 'auth/user-not-found') {
+      errorMsg = '❌ ইমেইল পাওয়া যায়নি। দয়া করে রেজিস্টার করুন।';
+    } else if (error.code === 'auth/wrong-password') {
+      errorMsg = '❌ পাসওয়ার্ড ভুল হয়েছে';
+    } else if (error.code === 'auth/invalid-email') {
+      errorMsg = '❌ ইমেইল সঠিক নয়';
+    } else if (error.code === 'auth/too-many-requests') {
+      errorMsg = '❌ অনেকবার চেষ্টা করেছেন। কিছুক্ষণ পর আবার চেষ্টা করুন।';
+    } else if (error.code === 'auth/network-request-failed') {
+      errorMsg = '❌ নেটওয়ার্ক সমস্যা';
+    } else {
+      errorMsg = '❌ ' + error.message;
+    }
+    
+    showToast(errorMsg);
+  }
+}
+
+// REGISTER START
+function startRegister() {
+  const name = document.getElementById('reg-name').value.trim();
+  const phone = document.getElementById('reg-phone').value;
+  const email = document.getElementById('reg-email').value.trim();
+  const pass = document.getElementById('reg-pass').value;
+
+  if (!name) { showToast('❌ নাম দিন'); return; }
+  if (!phone || phone.length < 11) { showToast('❌ সঠিক মোবাইল নম্বর দিন (১১ সংখ্যা)'); return; }
+  if (!email) { showToast('❌ ইমেইল দিন'); return; }
+  if (!pass || pass.length < 6) { showToast('❌ কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন'); return; }
+
+  state.name = name;
+  state.phone = phone;
+  state.email = email;
+  state.pass = pass;
+
+  slideTo('page-login','page-nid-front');
+}
+
+// Camera capture
+function triggerCapture(id) {
+  document.getElementById('file-' + id).click();
+}
+
+document.getElementById('file-nid-front').addEventListener('change', function(e) {
+  handleFileSelect('nid-front', e.target);
+});
+document.getElementById('file-nid-back').addEventListener('change', function(e) {
+  handleFileSelect('nid-back', e.target);
+});
+document.getElementById('file-selfie').addEventListener('change', function(e) {
+  handleFileSelect('selfie', e.target);
+});
+
+function handleFileSelect(id, input) {
+  if (!input.files || !input.files[0]) return;
+  
+  const file = input.files[0];
+  const reader = new FileReader();
+  
+  reader.onload = function(e) {
+    const prev = document.getElementById('prev-' + id);
+    prev.src = e.target.result;
+    prev.classList.add('show');
+    document.getElementById('overlay-' + id).classList.add('hidden');
+    document.getElementById('check-' + id).classList.add('show');
+    document.getElementById('cam-' + id).classList.add('captured');
+    
+    state.captured[id] = e.target.result;
+    
+    const btnMap = { 'nid-front': 'nid-front-btn', 'nid-back': 'nid-back-btn', 'selfie': 'selfie-btn' };
+    const btn = document.getElementById(btnMap[id]);
+    if (btn) btn.disabled = false;
+    
+    showToast('✅ ছবি নির্বাচিত হয়েছে!');
+  };
+  reader.readAsDataURL(file);
+}
+
+function goToNidBack() {
+  if (!state.captured['nid-front']) { showToast('❌ NID সামনের ছবি তুলুন'); return; }
+  slideTo('page-nid-front','page-nid-back');
+}
+
+function goToSelfie() {
+  if (!state.captured['nid-back']) { showToast('❌ NID পেছনের ছবি তুলুন'); return; }
+  slideTo('page-nid-back','page-selfie');
+}
+
+// CREATE ACCOUNT - Firebase Auth দিয়ে
+async function createAccount() {
+  if (!state.captured['nid-front'] || !state.captured['nid-back'] || !state.captured['selfie']) {
+    showToast('❌ সবগুলো ছবি তুলুন');
+    return;
+  }
+
+  const btn = document.getElementById('selfie-btn');
+  btn.innerHTML = '<span class="spinner"></span>অ্যাকাউন্ট তৈরি হচ্ছে...';
+  btn.disabled = true;
+
+  try {
+    console.log('Creating account with:', state.email);
+    
+    // Firebase Auth দিয়ে ইউজার তৈরি
+    const userCredential = await auth.createUserWithEmailAndPassword(state.email, state.pass);
+    const user = userCredential.user;
+    
+    console.log('Account created:', user.uid);
+    
+    // Database-এ ইউজার ডাটা সেভ
+    await database.ref('users/' + user.uid).set({
+      name: state.name,
+      phone: state.phone,
+      email: state.email,
+      approved: false,
+      createdAt: new Date().toISOString(),
+      images: {
+        nidFront: state.captured['nid-front'],
+        nidBack: state.captured['nid-back'],
+        selfie: state.captured['selfie']
+      }
+    });
+    
+    // সাইন আউট করে দিন (এপ্রুভালের আগে লগইন করতে পারবে না)
+    await auth.signOut();
+    
+    btn.innerHTML = '✅ অ্যাকাউন্ট তৈরি করুন';
+    btn.disabled = false;
+    
+    slideTo('page-selfie','page-waiting');
+    showToast('✅ রেজিস্ট্রেশন সফল! অনুমোদনের অপেক্ষায় রাখা হয়েছে');
+    
+  } catch (error) {
+    btn.innerHTML = '✅ অ্যাকাউন্ট তৈরি করুন';
+    btn.disabled = false;
+    console.error('Create account error:', error.code, error.message);
+    
+    let errorMsg = 'অ্যাকাউন্ট তৈরি ব্যর্থ';
+    if (error.code === 'auth/email-already-in-use') {
+      errorMsg = '❌ এই ইমেইল ইতিমধ্যে ব্যবহৃত হয়েছে। লগইন করুন।';
+    } else if (error.code === 'auth/weak-password') {
+      errorMsg = '❌ পাসওয়ার্ড দুর্বল (কমপক্ষে ৬ অক্ষর)';
+    } else if (error.code === 'auth/invalid-email') {
+      errorMsg = '❌ ইমেইল সঠিক নয়';
+    } else if (error.code === 'auth/network-request-failed') {
+      errorMsg = '❌ নেটওয়ার্ক সমস্যা';
+    } else {
+      errorMsg = '❌ ' + error.message;
+    }
+    
+    showToast(errorMsg);
+  }
+}
+
+// Check if already logged in
+auth.onAuthStateChanged((user) => {
+  console.log('Auth state changed:', user ? 'Logged in as ' + user.email : 'Not logged in');
+  if (user) {
+    database.ref('users/' + user.uid).get().then((snapshot) => {
+      if (snapshot.exists() && snapshot.val().approved === true) {
+        window.location.href = 'index.html';
+      }
+    });
+  }
+});
+
+// Initialize
+checkStrength('');
+</script>
+</body>
+</html>
